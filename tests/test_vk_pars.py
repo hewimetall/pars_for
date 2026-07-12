@@ -65,6 +65,26 @@ class TestGenTable:
         assert table.vk_api is vk_session_mocks["api"]
         assert table.vk_start() == 0
 
+    def test_vk_start_uses_environment_auth(self, vk_session_mocks, monkeypatch):
+        monkeypatch.setenv("VK_LOGIN", "env-login")
+        monkeypatch.setenv("VK_PASSWORD", "env-password")
+        monkeypatch.setenv("VK_APP_ID", "env-app-id")
+        monkeypatch.setenv("VK_API_VERSION", "5.200")
+
+        table = genTable(dicts="а")
+
+        vk_session_mocks["AuthSession"].assert_called_once_with(
+            app_id="env-app-id",
+            user_login="env-login",
+            user_password="env-password",
+        )
+        vk_session_mocks["API"].assert_called_once_with(
+            vk_session_mocks["AuthSession"].return_value,
+            v="5.200",
+            lang="ru",
+        )
+        assert table.vk_api is vk_session_mocks["api"]
+
     def test_gen_filters_short_names(self, vk_session_mocks, sample_vk_users):
         vk_session_mocks["api"].users.search.return_value = sample_vk_users
         table = genTable(dicts="а")

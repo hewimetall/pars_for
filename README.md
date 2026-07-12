@@ -16,15 +16,16 @@
 ## Установка
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
 Для разработки (тесты, покрытие, Ruff):
 
 ```bash
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 > Файл `requerest.txt` сохранён для совместимости; актуальный список зависимостей — `requirements.txt`.
@@ -33,7 +34,23 @@ pip install -r requirements-dev.txt
 
 ### 1. VK
 
-В `vk_pars.py` заполните словарь `genTable.vk_autch`:
+Рекомендуемый способ — переменные окружения:
+
+| Переменная | Назначение | Значение по умолчанию |
+|------------|------------|-----------------------|
+| `VK_LOGIN` | логин пользователя VK | `genTable.vk_autch["myLogin"]` |
+| `VK_PASSWORD` | пароль пользователя VK | `genTable.vk_autch["myPassword"]` |
+| `VK_APP_ID` | ID Standalone-приложения VK | `genTable.vk_autch["myApp_id"]` |
+| `VK_API_VERSION` | версия VK API | `5.103` |
+
+```bash
+export VK_LOGIN="your_login"
+export VK_PASSWORD="your_password"
+export VK_APP_ID="your_app_id"
+export VK_API_VERSION="5.103"
+```
+
+Для старого сценария можно переопределить словарь `genTable.vk_autch`:
 
 ```python
 vk_autch = {
@@ -44,22 +61,36 @@ vk_autch = {
 }
 ```
 
-Не коммитьте реальные пароли. Для локальной работы можно подставлять значения через переменные окружения или правки только у себя.
+Не коммитьте реальные пароли. Для локальной работы храните секреты в окружении или в неотслеживаемом `.env`.
 
 ### 2. PostgreSQL
 
-В `drive_p.py` у класса `driveBase` задайте:
+Рекомендуемый способ — переменные окружения:
 
-| Поле | Назначение |
-|------|------------|
-| `user` | пользователь БД |
-| `passwd` | пароль |
-| `database` | имя базы |
-| `host` / `port` | хост и порт |
+| Переменная | Назначение | Значение по умолчанию |
+|------------|------------|-----------------------|
+| `POSTGRES_USER` | пользователь БД | `python_worker` |
+| `POSTGRES_PASSWORD` | пароль | `123123123` |
+| `POSTGRES_DB` | имя базы | `test_work` |
+| `POSTGRES_HOST` | хост | `127.0.0.1` |
+| `POSTGRES_PORT` | порт | `5432` |
+
+```bash
+export POSTGRES_USER="python_worker"
+export POSTGRES_PASSWORD="change_me"
+export POSTGRES_DB="test_work"
+export POSTGRES_HOST="127.0.0.1"
+export POSTGRES_PORT="5432"
+```
+
+Для совместимости значения также можно переопределять атрибутами класса `driveBase`
+(`user`, `passwd`, `database`, `host`, `port`).
 
 Схема таблиц (`db.stydent`, `db.teachers`, …) должна уже существовать.
 
 ## Использование
+
+После установки зависимостей и настройки окружения:
 
 ```bash
 python drive_p.py
@@ -102,6 +133,7 @@ for row in db.createTeachers(650):
 | Ruff (lint) | `ruff check .` | без ошибок |
 | Ruff (format) | `ruff format --check .` | отформатировано |
 | Pytest + coverage | `pytest` | **≥ 93%** |
+| Dependency audit | `pip-audit -r requirements.txt` | без известных уязвимостей |
 
 Конфигурация — в `pyproject.toml`.
 
@@ -109,6 +141,7 @@ for row in db.createTeachers(650):
 ruff check .
 ruff format .
 pytest
+pip-audit -r requirements.txt
 ```
 
 ## CI
