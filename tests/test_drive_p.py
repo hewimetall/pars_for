@@ -17,10 +17,32 @@ class TestDriveBase:
             user=driveBase.user,
             password=driveBase.passwd,
             host=driveBase.host,
-            port="5432",
+            port=driveBase.port,
         )
         db_connection_mocks["conn"].set_isolation_level.assert_called_once_with(driveBase.ISOLEVEL)
         assert db.conn is db_connection_mocks["conn"]
+
+    def test_create_uses_environment_database_config(
+        self,
+        vk_session_mocks,
+        db_connection_mocks,
+        monkeypatch,
+    ):
+        monkeypatch.setenv("POSTGRES_DB", "env_db")
+        monkeypatch.setenv("POSTGRES_USER", "env_user")
+        monkeypatch.setenv("POSTGRES_PASSWORD", "env_password")
+        monkeypatch.setenv("POSTGRES_HOST", "env_host")
+        monkeypatch.setenv("POSTGRES_PORT", "6543")
+
+        driveBase()
+
+        db_connection_mocks["connect"].assert_called_once_with(
+            database="env_db",
+            user="env_user",
+            password="env_password",
+            host="env_host",
+            port="6543",
+        )
 
     def test_create_logs_database_error(self, vk_session_mocks, caplog):
         with (

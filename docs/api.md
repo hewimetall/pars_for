@@ -27,6 +27,12 @@
 
 ### Методы
 
+#### `_vk_auth_config() -> dict`
+
+Возвращает настройки VK. Значения берутся из переменных окружения `VK_LOGIN`,
+`VK_PASSWORD`, `VK_APP_ID`, `VK_API_VERSION`; если переменная не задана, используется
+соответствующее значение из `vk_autch`.
+
 #### `vk_start() -> int`
 
 Создаёт `vk.AuthSession` и `vk.API`. Возвращает `0`.
@@ -60,6 +66,12 @@
 Наследует `genTable`. В `__init__` поднимает VK-сессию и открывает соединение с PostgreSQL.
 
 ### Методы
+
+#### `_db_config() -> dict`
+
+Возвращает параметры подключения к PostgreSQL. Значения берутся из переменных окружения
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`;
+если переменная не задана, используется соответствующий атрибут класса `driveBase`.
 
 #### `create()`
 

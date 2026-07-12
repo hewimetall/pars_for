@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 
 import psycopg2 as ps
 
@@ -26,15 +27,18 @@ class driveBase(genTable):
         super().__init__()
         self.create()
 
+    def _db_config(self):
+        return {
+            "database": os.getenv("POSTGRES_DB", self.database),
+            "user": os.getenv("POSTGRES_USER", self.user),
+            "password": os.getenv("POSTGRES_PASSWORD", self.passwd),
+            "host": os.getenv("POSTGRES_HOST", self.host),
+            "port": os.getenv("POSTGRES_PORT", self.port),
+        }
+
     def create(self):
         try:
-            self.conn = ps.connect(
-                database=self.database,
-                user=self.user,
-                password=self.passwd,
-                host=self.host,
-                port="5432",
-            )
+            self.conn = ps.connect(**self._db_config())
             self.conn.set_isolation_level(self.ISOLEVEL)
         except ps.DatabaseError as err:
             logger.warning("error creating database: %s", err)

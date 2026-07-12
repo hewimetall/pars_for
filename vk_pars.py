@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import collections
 import collections.abc
+import os
 import random
 
 # vk==2.0.2 imports collections.Iterable, removed in Python 3.10+.
@@ -94,6 +95,14 @@ class genTable(Mixim):
         self.vk_start()
         self.dicts = dicts  # search query characters / tokens for users.search(q=...)
 
+    def _vk_auth_config(self):
+        return {
+            "myLogin": os.getenv("VK_LOGIN", self.vk_autch["myLogin"]),
+            "myPassword": os.getenv("VK_PASSWORD", self.vk_autch["myPassword"]),
+            "myApp_id": os.getenv("VK_APP_ID", self.vk_autch["myApp_id"]),
+            "v": os.getenv("VK_API_VERSION", self.vk_autch["v"]),
+        }
+
     def createStudent(self):
         for first_name, second_name in self.__gen():
             yield (
@@ -115,12 +124,13 @@ class genTable(Mixim):
             )
 
     def vk_start(self):
+        vk_auth = self._vk_auth_config()
         session = vk.AuthSession(
-            app_id=self.vk_autch["myApp_id"],
-            user_login=self.vk_autch["myLogin"],
-            user_password=self.vk_autch["myPassword"],
+            app_id=vk_auth["myApp_id"],
+            user_login=vk_auth["myLogin"],
+            user_password=vk_auth["myPassword"],
         )
-        self.vk_api = vk.API(session, v=self.vk_autch["v"], lang="ru")
+        self.vk_api = vk.API(session, v=vk_auth["v"], lang="ru")
         return 0
 
     def __gen(self, myCount=400):
