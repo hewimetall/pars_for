@@ -1,16 +1,31 @@
-import vk
+"""Generate student/teacher fixtures from VK user search."""
+
+from __future__ import annotations
+
+import collections
+import collections.abc
 import random
 
+# vk==2.0.2 imports collections.Iterable, removed in Python 3.10+.
+if not hasattr(collections, "Iterable"):
+    collections.Iterable = collections.abc.Iterable
 
-class Mixim(object):
-    kafedra = ("радиофизика",
-               "радиофизика",
-               "наноэлектроника",
-               "програмирования",
-               "технофизика")
+import vk
+
+
+class Mixim:
+    """Helpers that randomize department, degree, paths and book numbers."""
+
+    kafedra = (
+        "радиофизика",
+        "радиофизика",
+        "наноэлектроника",
+        "програмирования",
+        "технофизика",
+    )
     degree = ("кандидат наук", "доктор наук")
 
-    endName = '''Данилевна
+    endName = """Данилевна
 Антониновна
 Тимофеевна
 Кириллович
@@ -29,66 +44,93 @@ class Mixim(object):
 Самсонович
 Леонтиевич
 Игоревич
-Эрнстович'''
+Эрнстович"""
     rPath = ("Test", "dock")
 
     def _getKafedra(self):
         return random.choice(self.kafedra)
 
     def _getEndname(self):
-        return random.choice(self.endName.replace('\t', '').split("\n"))
+        return random.choice(self.endName.replace("\t", "").split("\n"))
 
     def _getDeegree(self):
         return random.choice(self.degree)
 
     def _getBookCheck(self):
-        return "{}-{}".format(random.randint(10000000, 99999999), random.choice(("ДФ", "ФС", "БС")))
+        number = random.randint(10000000, 99999999)
+        suffix = random.choice(("ДФ", "ФС", "БС"))
+        return f"{number}-{suffix}"
 
     def _getFNAME(self):
-        return "{}.pdf".format(random.randint(100, 100000))
+        return f"{random.randint(100, 100000)}.pdf"
 
     def _getFPasth(self, name):
-        return "/{}/{}/{}.pdf".format(random.randint(100, 100000), random.choice(self.rPath), name)
+        folder_id = random.randint(100, 100000)
+        folder = random.choice(self.rPath)
+        return f"/{folder_id}/{folder}/{name}.pdf"
 
     def _getFullPath(self):
         gen = self._getFNAME()
-        return ("/{}/{}/{}.pdf".format(random.randint(100, 100000), random.choice(self.rPath), gen), gen)
+        folder_id = random.randint(100, 100000)
+        folder = random.choice(self.rPath)
+        return (f"/{folder_id}/{folder}/{gen}", gen)
 
     def _getCom(self):
-        return  random.randint(0, 2000)
+        return random.randint(0, 2000)
 
 
 class genTable(Mixim):
+    """Fetch first/last names via VK search and build table rows."""
+
     vk_autch = {
-        'myLogin': '*',
-        'myPassword': '****',
-        'myApp_id': "**",
-        'v': '5.103'
+        "myLogin": "*",
+        "myPassword": "****",
+        "myApp_id": "**",
+        "v": "5.103",
     }
     vk_api = None
 
     def __init__(self, dicts="фапрсдл"):
         self.vk_start()
-        self.dicts = dicts  # use created search reqwest arg[q]
+        self.dicts = dicts  # search query characters / tokens for users.search(q=...)
 
     def createStudent(self):
-        for f, s in self.__gen():
-            yield (self._getBookCheck(), f, s, self._getEndname(), self._getKafedra())
+        for first_name, second_name in self.__gen():
+            yield (
+                self._getBookCheck(),
+                first_name,
+                second_name,
+                self._getEndname(),
+                self._getKafedra(),
+            )
 
     def createTeachers(self, coint):
-        for f, s in self.__gen(coint):
-            yield (f, s, self._getEndname(), self._getKafedra(), self._getDeegree())
+        for first_name, second_name in self.__gen(coint):
+            yield (
+                first_name,
+                second_name,
+                self._getEndname(),
+                self._getKafedra(),
+                self._getDeegree(),
+            )
 
     def vk_start(self):
-        session = vk.AuthSession(app_id=self.vk_autch['myApp_id'], user_login=self.vk_autch['myLogin'],
-                                 user_password=self.vk_autch['myPassword'])
-        self.vk_api = vk.API(session, v=self.vk_autch['v'], lang='ru')
+        session = vk.AuthSession(
+            app_id=self.vk_autch["myApp_id"],
+            user_login=self.vk_autch["myLogin"],
+            user_password=self.vk_autch["myPassword"],
+        )
+        self.vk_api = vk.API(session, v=self.vk_autch["v"], lang="ru")
         return 0
 
     def __gen(self, myCount=400):
-        genList = []  # return res reqwest type:list
-        for i in self.dicts:
-            genList += [(i['first_name'], i['last_name']) for i in
-                        self.vk_api.users.search(q=i, sort='1', count=str(400))['items'] if
-                        len(i['last_name']) > 5 and len(i['first_name']) > 2]
-        return genList
+        del myCount  # kept for API compatibility with callers
+        gen_list = []
+        for query in self.dicts:
+            items = self.vk_api.users.search(q=query, sort="1", count=str(400))["items"]
+            gen_list += [
+                (person["first_name"], person["last_name"])
+                for person in items
+                if len(person["last_name"]) > 5 and len(person["first_name"]) > 2
+            ]
+        return gen_list
